@@ -120,6 +120,16 @@ class CreatePurchaseOrderRequest(BaseModel):
     expected_delivery_date: str
     notes: Optional[str] = None
 
+class CreateOrderRequest(BaseModel):
+    customer: str
+    items: List[dict]
+    status: str = "Submitted"
+    order_date: str
+    expected_delivery: str
+    total_value: float
+    warehouse: Optional[str] = None
+    category: Optional[str] = None
+
 # API endpoints
 @app.get("/")
 def root():
@@ -303,6 +313,19 @@ def get_monthly_trends():
     result = list(months.values())
     result.sort(key=lambda x: x['month'])
     return result
+
+@app.post("/api/orders", response_model=Order)
+def create_order(order: CreateOrderRequest):
+    # Use the current max id to avoid collisions with any runtime-added orders
+    new_id = str(max(int(o["id"]) for o in orders) + 1)
+    year = order.order_date[:4]
+    new_order = {
+        "id": new_id,
+        "order_number": f"ORD-{year}-{new_id.zfill(4)}",
+        **order.model_dump()
+    }
+    orders.append(new_order)
+    return new_order
 
 if __name__ == "__main__":
     import uvicorn
